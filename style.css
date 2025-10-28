@@ -1,0 +1,79 @@
+/* Ventanas estilo moderno (popups con diseño de la web) */
+.window {
+  position: absolute;
+  width: 640px;
+  height: 420px;
+  background: rgba(20, 30, 25, 0.96); /* fondo oscuro translúcido */
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: #f1f1f1;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  animation: popupIn 0.4s ease;
+}
+
+@keyframes popupIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Barra superior */
+.win-bar {
+  background: linear-gradient(90deg, rgba(0,117,74,0.2), rgba(255,255,255,0.04));
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: grab;
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+/* Controles con efecto hover */
+.win-controls button {
+  border: 0;
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.win-controls button:hover {
+  background: var(--accent);
+}
+
+/* Cuerpo de la ventana */
+.win-body {
+  padding: 16px;
+  flex: 1;
+  overflow: auto;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Botones internos dentro de popups */
+.win-body .btn {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 10px;
+  border: 0;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s;
+}
+.win-body .btn:hover {
+  background: #009b63;
+  transform: scale(1.05);
+}

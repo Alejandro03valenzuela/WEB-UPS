@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tienda Café — Multi-ventanas</title>
+
+  <style>
+    :root{
+      --bg:#0b2b1a; --card:#fff; --muted:#6b6b6b; --accent:#00754a; --glass: rgba(255,255,255,0.06);
+      --window-shadow: 0 8px 30px rgba(2,10,6,0.6);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#07120e, #092716 140%);color:var(--card)}
+    .app{display:grid;grid-template-columns:260px 1fr;gap:18px;height:100vh;padding:18px;box-sizing:border-box}
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));border-radius:12px;padding:18px;box-shadow:var(--window-shadow);overflow:auto}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .brand .logo{width:48px;height:48px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .brand h1{font-size:16px;margin:0}
+    nav{display:flex;flex-direction:column;gap:8px}
+    .nav-btn{background:transparent;border:0;padding:10px 12px;text-align:left;border-radius:8px;color:var(--card);cursor:pointer}
+    .nav-btn:hover{background:var(--glass)}
+    .workspace{position:relative;border-radius:12px;padding:14px;overflow:hidden}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .search{display:flex;gap:8px;align-items:center}
+    .search input{padding:8px 12px;border-radius:999px;border:0;outline:none;background:rgba(255,255,255,0.06);color:var(--card)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .card{background:rgba(255,255,255,0.03);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,0.45);cursor:pointer}
+    .card img{width:100%;height:140px;object-fit:cover;border-radius:8px}
+    .card h3{margin:8px 0 4px 0}
+    .card p{margin:0;color:var(--muted);font-size:13px}
+    .window{position:absolute;width:640px;height:420px;background:linear-gradient(135deg,#fdf1dc,#f8d7a2);color:#3b2f2f;border-radius:12px;box-shadow:var(--window-shadow);overflow:hidden;display:flex;flex-direction:column;animation:fadeIn 0.3s ease-in-out}
+    @keyframes fadeIn{from{opacity:0;transform:scale(0.9);}to{opacity:1;transform:scale(1);}}
+    .win-bar{background:#7b4b1f;color:white;padding:10px;display:flex;justify-content:space-between;align-items:center;cursor:grab;font-weight:bold}
+    .win-controls{display:flex;gap:8px}
+    .win-controls button{border:0;background:#f8d7a2;padding:6px;border-radius:6px;cursor:pointer;font-weight:bold;color:#4b2e05;transition:0.2s}
+    .win-controls button:hover{background:#f1b24a;color:white}
+    .win-body{padding:12px;flex:1;overflow:auto}
+    .hidden{display:none}
+    .btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    .muted{color:var(--muted)}
+    .product-meta{display:flex;gap:12px}
+    .product-meta img{width:220px;height:180px;object-fit:cover;border-radius:8px}
+    .product-actions{margin-top:12px;display:flex;gap:8px;align-items:center}
+    .taskbar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;background:rgba(0,0,0,0.3);padding:8px 12px;border-radius:999px;display:flex;gap:8px}
+    .taskbar button{background:rgba(255,255,255,0.08);border:0;color:var(--card);padding:8px 10px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">C</div>
+        <div>
+          <h1>Tienda Café</h1>
+          <div class="muted" style="font-size:12px">Inspirado en Starbucks</div>
+        </div>
+      </div>
+      <nav>
+        <button class="nav-btn" data-open="catalog">Catálogo</button>
+        <button class="nav-btn" data-open="ofertas">Ofertas</button>
+        <button class="nav-btn" data-open="pedidos">Mis pedidos</button>
+        <button class="nav-btn" id="open-admin">Admin / Crear ventana</button>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0">
+        <div class="muted" style="font-size:13px">Ventanas abiertas:</div>
+        <div id="window-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div>
+      </nav>
+    </aside>
+
+    <main class="workspace">
+      <div class="topbar">
+        <div class="search">
+          <input id="search" placeholder="Buscar bebidas..." />
+          <button class="btn" id="btn-search">Buscar</button>
+        </div>
+        <button class="btn" id="open-cart">Carrito (0)</button>
+      </div>
+      <section id="main-grid" class="grid"></section>
+      <div id="windows-root"></div>
+      <div class="taskbar" id="taskbar"></div>
+    </main>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      {id:1,title:'Café Espresso',desc:'Intenso y aromático. 250ml',price:6.50,img:'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=60'},
+      {id:2,title:'Latte Clásico',desc:'Leche vaporizada y espresso',price:8.00,img:'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=60'},
+      {id:3,title:'Cold Brew',desc:'Infusión lenta en frío',price:9.00,img:'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=800&q=60'},
+    ];
+    const windowsRoot=document.getElementById('windows-root');
+    const taskbar=document.getElementById('taskbar');
+    let z=100,wcount=0,openWindows=new Map();
+
+    function createWindow({title,contentHtml,width=640,height=420,x=80,y=80}) {
+      wcount++;
+      const id='win-'+wcount;
+      const win=document.createElement('div');
+      win.className='window';
+      win.style=`width:${width}px;height:${height}px;left:${x}px;top:${y}px;z-index:${++z}`;
+      win.innerHTML=`<div class="win-bar" data-id="${id}">
+      <strong>${title}</strong>
+      <div class="win-controls">
+        <button data-act="min">_</button><button data-act="max">[ ]</button><button data-act="close">×</button>
+      </div></div><div class="win-body">${contentHtml}</div>`;
+      win.querySelectorAll('[data-act]').forEach(b=>{
+        b.onclick=e=>{
+          e.stopPropagation();
+          if(b.dataset.act==='close'){win.remove();openWindows.delete(id);}
+          if(b.dataset.act==='min'){win.style.display='none';}
+          if(b.dataset.act==='max'){win.style.width='90%';win.style.height='80%';win.style.left='5%';win.style.top='10%';}
+        };
+      });
+      win.onmousedown=()=>{z++;win.style.zIndex=z;};
+      windowsRoot.appendChild(win);
+      openWindows.set(id,win);
+      const tb=document.createElement('button');
+      tb.textContent=title;tb.onclick=()=>win.style.display=win.style.display==='none'?'flex':'none';
+      taskbar.appendChild(tb);
+      return id;
+    }
+
+    const grid=document.getElementById('main-grid');
+    function renderProducts(){
+      grid.innerHTML='';
+      PRODUCTS.forEach(p=>{
+        const card=document.createElement('div');
+        card.className='card';
+        card.innerHTML=`<img src="${p.img}"><h3>${p.title}</h3><p>${p.desc}</p><div><strong>S/ ${p.price.toFixed(2)}</strong><br><button class="btn" data-id="${p.id}">Ver</button></div>`;
+        grid.appendChild(card);
+      });
+      grid.querySelectorAll('[data-id]').forEach(b=>{
+        b.onclick=()=>openProductWindow(b.dataset.id);
+      });
+    }
+    renderProducts();
+
+    let CART=[];
+    function openProductWindow(id){
+      const p=PRODUCTS.find(x=>x.id==id);
+      const html=`<div class="product-meta">
+        <img src="${p.img}"><div><h2>${p.title}</h2><p>${p.desc}</p><p><strong>S/ ${p.price.toFixed(2)}</strong></p>
+        <button class="btn" id="add-${p.id}">Agregar al carrito</button></div></div>`;
+      const wid=createWindow({title:p.title,contentHtml:html});
+      setTimeout(()=>document.getElementById(`add-${p.id}`).onclick=()=>{CART.push(p);updateCart();},100);
+    }
+
+    function updateCart(){document.getElementById('open-cart').textContent=`Carrito (${CART.length})`;}
+
+    document.getElementById('open-cart').onclick=()=>{
+      const items=CART.map(p=>`<li>${p.title} - S/ ${p.price.toFixed(2)}</li>`).join('');
+      const total=CART.reduce((a,b)=>a+b.price,0).toFixed(2);
+      const html=`<h3>Carrito</h3><ul>${items||'<li>Vacío</li>'}</ul><p>Total: S/ ${total}</p><button class="btn" id="checkout">Pagar</button>`;
+      const wid=createWindow({title:'Carrito',contentHtml:html});
+      setTimeout(()=>document.getElementById('checkout').onclick=()=>openThanksWindow(),100);
+    };
+
+    function openThanksWindow(){
+      CART=[];
+      updateCart();
+      createWindow({title:'Gracias',contentHtml:`<h3>Compra completada</h3><p class="muted">Gracias por tu compra ☕</p>`});
+    }
+  </script>
+</body>
+</html>
